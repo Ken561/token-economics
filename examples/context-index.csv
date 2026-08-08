@@ -1,0 +1,13 @@
+path,kind,name,purpose,depends_on,last_modified,tokens_est
+README.md,doc,token-economics,Repo overview and entry point for all docs and skills,SOURCES.md;concepts/01-what-actually-costs-money.md,2026-08-05,720
+SOURCES.md,doc,Sources,Every factual claim traced to a primary source,,2026-08-05,880
+concepts/01-what-actually-costs-money.md,doc,What actually costs money,Mental model for input vs output tokens and why history re-sends,,2026-08-05,640
+concepts/02-prompt-caching.md,doc,Prompt caching,The cache ratios and how to structure a prompt so caching hits,SOURCES.md,2026-08-05,760
+concepts/03-context-precision.md,doc,Context precision,AST and LST explained plainly with the evidence for each,SOURCES.md,2026-08-05,1100
+concepts/04-what-does-not-work.md,doc,What does not work,Common cost advice that backfires and what to do instead,,2026-08-05,820
+skills/context-cache/SKILL.md,doc,context-cache skill,Builds a CSV index so agents read an index not whole files,examples/context-index.csv,2026-08-05,700
+skills/cache-audit/SKILL.md,doc,cache-audit skill,Checks whether prompt structure allows caching to hit,concepts/02-prompt-caching.md,2026-08-05,780
+skills/context-diet/SKILL.md,doc,context-diet skill,Trims context before sending and reports what was cut,concepts/03-context-precision.md,2026-08-05,700
+dashboards/cost-model.html,asset,Cost model calculator,Interactive caching savings calculator run in a browser,,2026-08-05,2400
+dashboards/bedrock-cost-tracking.md,doc,Bedrock cost tracking,How to get per-team Bedrock cost visibility and its limits,SOURCES.md,2026-08-05,900
+examples/context-index.csv,data,Example index,This file. A worked example of the context-cache output format,,2026-08-05,300

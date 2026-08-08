@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt caching cost model</title>
+<style>
+  :root{
+    --paper:#FDFCF7;
+    --rule:#E8E2D2;
+    --rule-strong:#CFC7B2;
+    --ink:#231F1A;
+    --ink-soft:#6B635A;
+    --faint:#9A9184;
+    --red:#A6321F;
+    --green:#1F6A45;
+    --card:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:16px;
+    line-height:1.6;
+  }
+  .sheet{
+    max-width:720px;
+    margin:0 auto;
+    padding:44px 24px 72px;
+  }
+  header{
+    border-bottom:3px double var(--rule-strong);
+    padding-bottom:14px;
+    margin-bottom:8px;
+  }
+  h1{
+    font-size:25px;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+    font-weight:600;
+  }
+  .sub{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    font-style:italic;
+  }
+  .ratios{
+    font-family:"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;
+    letter-spacing:0.03em;
+    color:var(--faint);
+    padding:9px 0 0;
+    text-transform:uppercase;
+  }
+
+  section{margin-top:30px;}
+  h2{
+    font-size:11.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--faint);
+    font-weight:600;
+    font-family:"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    margin:0 0 12px;
+    padding-bottom:6px;
+    border-bottom:1px solid var(--rule);
+  }
+
+  .row{
+    display:grid;
+    grid-template-columns:1fr 132px;
+    align-items:center;
+    gap:12px;
+    padding:9px 0;
+    border-bottom:1px solid var(--rule);
+  }
+  .row:last-child{border-bottom:none;}
+  .row label{font-size:15px;}
+  .row .hint{
+    display:block;
+    font-size:12.5px;
+    color:var(--faint);
+    font-style:italic;
+    margin-top:1px;
+  }
+  input[type="number"]{
+    width:100%;
+    padding:7px 9px;
+    border:1px solid var(--rule-strong);
+    border-radius:3px;
+    background:var(--card);
+    font-family:"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px;
+    text-align:right;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  input[type="number"]:focus{outline:2px solid var(--rule-strong);outline-offset:1px;}
+
+  .toggle{display:flex;gap:6px;}
+  .toggle button{
+    flex:1;
+    padding:7px 4px;
+    border:1px solid var(--rule-strong);
+    background:var(--card);
+    font-family:"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    border-radius:3px;
+  }
+  .toggle button.on{
+    background:var(--ink);
+    color:var(--paper);
+    border-color:var(--ink);
+  }
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px;}
+  td{
+    padding:8px 0;
+    border-bottom:1px solid var(--rule);
+    font-variant-numeric:tabular-nums;
+  }
+  td.lbl{color:var(--ink-soft);}
+  td.val{
+    text-align:right;
+    font-family:"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px;
+  }
+  tr.total td{
+    border-top:2px solid var(--rule-strong);
+    border-bottom:3px double var(--rule-strong);
+    font-weight:600;
+    padding-top:11px;
+    font-size:16px;
+  }
+  tr.total td.lbl{color:var(--ink);}
+
+  .verdict{
+    margin-top:24px;
+    padding:18px 20px;
+    border:1px solid var(--rule-strong);
+    border-left:4px solid var(--green);
+    background:var(--card);
+    border-radius:3px;
+  }
+  .verdict.bad{border-left-color:var(--red);}
+  .verdict .headline{
+    font-size:21px;
+    font-weight:600;
+    margin-bottom:5px;
+    font-variant-numeric:tabular-nums;
+  }
+  .verdict.good .headline{color:var(--green);}
+  .verdict.bad .headline{color:var(--red);}
+  .verdict .detail{font-size:14px;color:var(--ink-soft);line-height:1.55;}
+
+  .note{
+    margin-top:26px;
+    padding-top:14px;
+    border-top:1px solid var(--rule);
+    font-size:12.5px;
+    color:var(--faint);
+    line-height:1.65;
+    font-style:italic;
+  }
+  .note code{
+    font-family:"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    font-style:normal;
+    font-size:11.5px;
+  }
+
+  @media (max-width:560px){
+    .row{grid-template-columns:1fr 108px;}
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header>
+    <h1>Prompt caching cost model</h1>
+    <div class="sub">What caching actually saves you, using your own numbers.</div>
+  </header>
+  <div class="ratios">
+    Cache read 0.1&times; base &middot; 5-min write 1.25&times; &middot; 1-hour write 2&times;
+  </div>
+
+  <section>
+    <h2>Your workload</h2>
+
+    <div class="row">
+      <label>Base input price
+        <span class="hint">Dollars per million tokens. Check your provider's current pricing.</span>
+      </label>
+      <input type="number" id="price" value="3" min="0" step="0.25">
+    </div>
+
+    <div class="row">
+      <label>Stable prefix size
+        <span class="hint">Tool definitions plus system prompt plus fixed context, in tokens.</span>
+      </label>
+      <input type="number" id="prefix" value="20000" min="0" step="1000">
+    </div>
+
+    <div class="row">
+      <label>Requests per day
+        <span class="hint">How many calls send that same prefix.</span>
+      </label>
+      <input type="number" id="reqs" value="1000" min="1" step="100">
+    </div>
+
+    <div class="row">
+      <label>Cache writes per day
+        <span class="hint">How often the cache expires and gets rebuilt.</span>
+      </label>
+      <input type="number" id="writes" value="100" min="1" step="10">
+    </div>
+
+    <div class="row">
+      <label>Cache duration</label>
+      <div class="toggle">
+        <button id="t5" class="on" onclick="setDur(1.25)">5 MIN</button>
+        <button id="t60" onclick="setDur(2)">1 HOUR</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Daily cost on the prefix</h2>
+    <table>
+      <tr>
+        <td class="lbl">Without caching</td>
+        <td class="val" id="uncached">&mdash;</td>
+      </tr>
+      <tr>
+        <td class="lbl">Cache writes</td>
+        <td class="val" id="wcost">&mdash;</td>
+      </tr>
+      <tr>
+        <td class="lbl">Cache reads</td>
+        <td class="val" id="rcost">&mdash;</td>
+      </tr>
+      <tr class="total">
+        <td class="lbl">With caching</td>
+        <td class="val" id="cached">&mdash;</td>
+      </tr>
+    </table>
+  </section>
+
+  <div class="verdict good" id="verdict">
+    <div class="headline" id="vhead">&mdash;</div>
+    <div class="detail" id="vdetail">Enter your numbers above.</div>
+  </div>
+
+  <div class="note">
+    This models the cached prefix only. Your total bill also includes the
+    variable part of each request and all output tokens, neither of which
+    caching affects. Ratios are from Anthropic's published prompt caching
+    documentation and are stable; per-model dollar prices change, so set
+    <code>base input price</code> from your provider's current pricing page
+    rather than trusting a number hardcoded in a doc.
+  </div>
+
+</div>
+
+<script>
+  var dur = 1.25;
+
+  function setDur(d){
+    dur = d;
+    document.getElementById('t5').className = (d === 1.25) ? 'on' : '';
+    document.getElementById('t60').className = (d === 2) ? 'on' : '';
+    calc();
+  }
+
+  function money(n){
+    if (n >= 1000) return '$' + n.toLocaleString('en-US', {maximumFractionDigits:0});
+    if (n >= 10) return '$' + n.toFixed(2);
+    return '$' + n.toFixed(3);
+  }
+
+  function calc(){
+    var price  = parseFloat(document.getElementById('price').value)  || 0;
+    var prefix = parseFloat(document.getElementById('prefix').value) || 0;
+    var reqs   = parseFloat(document.getElementById('reqs').value)   || 0;
+    var writes = parseFloat(document.getElementById('writes').value) || 0;
+
+    if (writes > reqs) { writes = reqs; }
+
+    var perMil = prefix / 1000000;
+    var reads  = Math.max(reqs - writes, 0);
+
+    var uncached = perMil * price * reqs;
+    var wcost    = perMil * price * dur * writes;
+    var rcost    = perMil * price * 0.1 * reads;
+    var cached   = wcost + rcost;
+
+    document.getElementById('uncached').textContent = money(uncached);
+    document.getElementById('wcost').textContent    = money(wcost);
+    document.getElementById('rcost').textContent    = money(rcost);
+    document.getElementById('cached').textContent   = money(cached);
+
+    var saved = uncached - cached;
+    var pct   = uncached > 0 ? (saved / uncached) * 100 : 0;
+    var hits  = writes > 0 ? reads / writes : 0;
+
+    var v  = document.getElementById('verdict');
+    var vh = document.getElementById('vhead');
+    var vd = document.getElementById('vdetail');
+
+    if (saved > 0) {
+      v.className = 'verdict good';
+      vh.textContent = money(saved) + ' saved per day, ' + pct.toFixed(0) + '% off the prefix';
+      vd.textContent = 'That is ' + money(saved * 365) + ' a year. You are getting about '
+        + hits.toFixed(1) + ' cache hits per write, which is comfortably past break-even.';
+    } else {
+      v.className = 'verdict bad';
+      vh.textContent = money(Math.abs(saved)) + ' more per day with caching on';
+      vd.textContent = 'At ' + hits.toFixed(1) + ' hits per write, the write premium costs more '
+        + 'than the reads save. Either the cache is expiring before it gets reused, or this '
+        + 'workload does not repeat enough to be worth caching. Check whether something in '
+        + 'the prefix is changing between requests.';
+    }
+  }
+
+  ['price','prefix','reqs','writes'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', calc);
+  });
+
+  calc();
+</script>
+</body>
+</html>
